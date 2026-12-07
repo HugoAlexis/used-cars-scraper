@@ -38,9 +38,9 @@ def create_database():
                     return
 
                 cursor.execute(
-                    sql.SQL("CREATE DATABASE {}".format(
+                    sql.SQL("CREATE DATABASE {}").format(
                         sql.Identifier(DB_NAME)
-                    ))
+                    )
                 )
 
                 print(f'Database \'{DB_NAME}\' created succesfully.')
