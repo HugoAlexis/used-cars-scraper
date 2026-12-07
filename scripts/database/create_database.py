@@ -2,8 +2,15 @@ import os
 import psycopg
 from dotenv import load_dotenv
 from psycopg import sql
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT / 'src'))
+from used_cars.utils.logger import get_logger
 
 
+logger = get_logger(__name__)
 load_dotenv()
 
 
@@ -15,6 +22,7 @@ DB_ADMIN_PASSWORD = os.getenv('DB_ADMIN_PASSWORD', 'postgres')
 
 
 def create_database():
+    logger.info('Starting database creation process.')
     try:
         # Connect to the default PostgreSQL database
         with psycopg.connect(
@@ -25,6 +33,8 @@ def create_database():
             autocommit=True,
             password=DB_ADMIN_PASSWORD
         ) as connection:
+            logger.info('Connected to PostgreSQL succesfully.')
+
             with connection.cursor() as cursor:
                 cursor.execute(
                     "SELECT 1 FROM pg_database WHERE datname = %s",
@@ -34,7 +44,10 @@ def create_database():
                 exists = cursor.fetchone()
 
                 if exists:
-                    print(f'Database \'{DB_NAME}\' already exists.')
+                    logger.info(
+                        'Database \'%s\' already exist. Skipping creation',
+                        DB_NAME
+                    )
                     return
 
                 cursor.execute(
@@ -43,9 +56,21 @@ def create_database():
                     )
                 )
 
-                print(f'Database \'{DB_NAME}\' created succesfully.')
-    except psycopg.Error as error:
-        print(f"Database creation failed: {error}")
+                logger.info(
+                    'Database \'%s\' created succesfully.',
+                    DB_NAME
+                )
+    except psycopg.OperationalError as error:
+        logger.exception(
+            f'Database connection or operation failed for \'%s\'.',
+            DB_NAME
+        )
+    except Exception as error:
+        logger.exception(
+            f'Database creation failed for \'%s\'.',
+            DB_NAME
+        )
+        raise
 
 
 if __name__ == "__main__":

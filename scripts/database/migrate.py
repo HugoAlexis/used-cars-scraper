@@ -10,12 +10,17 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / 'src'))
 
 from used_cars.database.connection import get_connection
+from used_cars.utils.logger import get_logger
 
 
 MIGRATIONS_DIR = PROJECT_ROOT / 'migrations'
 MIGRATION_PATTERN = re.compile(r'^(\d{3})_(.+)\.sql$')
+logger = get_logger(__name__)
 
 
+###############################################################
+##                 CUSTOM TYPES FOR ANNOTATIONS              ##
+###############################################################
 class MigrationInfo(TypedDict):
     """Metadatos de un archivo de migración SQL detectado en disco."""
     version: str
@@ -29,6 +34,9 @@ class AppliedMigrationInfo(TypedDict):
     checksum: str
 
 
+###############################################################
+##                    AUXILIARY FUNCTIONS                    ##
+###############################################################
 def calculate_checksum(sql_content: str) -> str:
     """Calcula el hash SHA-256 hexadecimal del contenido de un script SQL.
 
@@ -149,6 +157,11 @@ def apply_migrations(conn: psycopg.Connection) -> None:
     migration_files = get_migration_files()
     applied_migrations = get_applied_migrations(conn)
 
+    logger.info(
+        "Found %d migration files.",
+        len(migration_files)
+    )
+
     for migration in migration_files:
         version = migration['version']
         filename = migration['filename']
@@ -165,10 +178,11 @@ def apply_migrations(conn: psycopg.Connection) -> None:
                     f"Migration {filename} has been modified"
                      "after being applied." 
                 )
-            print(f"[SKIP] {filename}")
+            logger.info('Skipping migrations: %s', filename)
             continue
 
         # Ejecutar migración y registrar su aplicación 
+        logger.info('Applying migrations: %s', filename)
         with conn.transaction():
             conn.execute(sql_content, prepare=False)
             conn.execute("""
@@ -179,9 +193,12 @@ def apply_migrations(conn: psycopg.Connection) -> None:
                 """, 
                 (version, filename, checksum)
             )
-            print(f"[SUCCESS] {filename}")
+            logger.info('Migration applied succesfully: %s', filename)
 
 
+###############################################################
+##                     MAIN FUNCTIONALITY                    ##
+###############################################################
 def main() -> None:
     """Ejecuta el flujo completo de migraciones de base de datos.
 
@@ -192,15 +209,22 @@ def main() -> None:
         Exception: Propaga cualquier error ocurrido durante la conexión o
             ejecución de migraciones tras registrarlo en consola.
     """
-    print('Starting database migrations...')
+
+    logger.info('Starting database migrations.')
 
     try:
         with get_connection(autocommit=True) as conn:
             ensure_migrations_table(conn)
             apply_migrations(conn)
-        print('Database migrations completed')
-    except Exception as error:
-        print(f"Migration failed: {error}")
+
+        logger.info('Database migrations completed successfully.')
+
+    except psycopg.OperationalError:
+        logger.exception('Database connection or operation failed.')
+        raise
+
+    except Exception:
+        logger.exception('Database migration process failed.')
         raise
 
 
