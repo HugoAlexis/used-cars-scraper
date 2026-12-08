@@ -1,0 +1,4 @@
+
+
+class VehicleData:
+    pass
