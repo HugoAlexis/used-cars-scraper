@@ -1,4 +1,5 @@
 from src.used_cars.models.base import BaseModel
+from typing import Self
 
 
 class Site(BaseModel):
@@ -23,3 +24,11 @@ class Site(BaseModel):
         self.name = name
         self.base_url = base_url
         self.is_active = is_active
+
+    @classmethod
+    def from_name(cls, name: str) -> Self:
+        ...
+
+    @classmethod
+    def get_active(cls) -> list[Self]:
+        ...

@@ -282,3 +282,34 @@ class BaseModel:
                 column
             )
             raise
+
+    def update(self, **kwargs: Any) -> Self:
+        ...
+
+    def delete(self) -> None:
+        ...
+
+    @classmethod
+    def delete_by_id(cls, record_id: Any) -> bool:
+        ...
+
+    @classmethod
+    def exists(cls, **kwargs: Any) -> bool:
+        ...
+
+    @classmethod
+    def filter(cls, **kwargs: Any) -> list[Self]:
+        ...
+
+    @classmethod
+    def count(cls, **kwargs: Any) -> int:
+        ...
+
+    @classmethod
+    def get_or_create(
+        cls,
+        defaults: dict[str, Any] | None = None,
+        **kwargs: Any
+    ) -> tuple[Self, bool]:
+        ...
+    
