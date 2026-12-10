@@ -1,5 +1,8 @@
 from typing import Any
 import requests
+import time
+import random
+from datetime import datetime
 
 
 class HTTPClient:
@@ -16,19 +19,48 @@ class HTTPClient:
     }
 
     def __init__(
-        self, 
+        self,
         headers: dict[str, str] | None = None,
-        timeout: float = 30
+        timeout: float = 30,
+        min_wait_time: float = 0,
+        max_wait_time: float = 0
     ) -> None:
-        self.timeout = timeout
-        self.session = requests.Session()
+        if min_wait_time < 0 or max_wait_time < 0:
+            raise ValueError('Wait times cannot be negative')
 
-        self.session.headers.update(
-            self.DEFAULT_HEADERS
-        )
+        if min_wait_time > max_wait_time:
+            raise ValueError(
+                'min_wait_time cannot be greater than max_wait_time'
+            )
+
+        self.timeout = timeout
+        self.min_wait_time = min_wait_time
+        self.max_wait_time = max_wait_time
+
+        self.session = requests.Session()
+        self.session.headers.update(self.DEFAULT_HEADERS)
 
         if headers:
             self.session.headers.update(headers)
+
+        self.last_request = None
+
+    def _wait(self) -> None:
+        if self.max_wait_time <= 0 or self.last_request is None:
+            return
+
+        wait_time = random.uniform(
+            self.min_wait_time,
+            self.max_wait_time
+        )
+
+        elapsed = time.monotonic() - self.last_request
+        remaining = wait_time - elapsed
+
+        if remaining > 0:
+            time.sleep(remaining)
+
+
 
     def get(
         self,
@@ -56,16 +88,19 @@ class HTTPClient:
         url: str,
         **kwargs: Any
     ) -> requests.Response:
-        """
-        Ejecuta una petición HTTP y valida su respuesta.
-        """
+        """Ejecuta una petición HTTP y valida su respuesta."""
+
+        self._wait()
         kwargs.setdefault('timeout', self.timeout)
 
-        response = self.session.request(
-            method,
-            url,
-            **kwargs
-        )
+        try:
+            response = self.session.request(
+                method,
+                url,
+                **kwargs
+            )
+        finally:
+            self.last_request = time.monotonic()
 
         response.raise_for_status()
         return response
