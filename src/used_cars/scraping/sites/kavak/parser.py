@@ -117,7 +117,7 @@ class KavakDetailPage:
 
     YEAR_SELECTOR = 'H3.filters_seo-header__1gnno span.filters_description__jS9hm'
     BREADCRUMB_SELECTOR = 'ul.breadcrumb_breadcrumb__Q9sYC'
-    BREADCRUMB_ITEM_SELECTOR = 'li.breadcrumb_breadcrumb__item__4d5i2 a'
+    BREADCRUMB_ITEM_SELECTOR = 'li.breadcrumb_breadcrumb__item__4d5i2'
 
     DETAILS_ACCORDION_ITEMS_SELECTOR = (
         'ul.accordion_uki-accordion__ENszr li '
@@ -125,6 +125,11 @@ class KavakDetailPage:
     )
     DETAILS_ITEM_TITLE_SELECTOR = 'p.item-list_text__Kp6Rw'
     DETAILS_ITEM_VALUE_SELECTOR = 'P.item-list_headline__n4cEr'
+
+    # Lista de filtros
+    FILTERS_ACCORDION_ITEMS_SELECTOR = 'ul.buy-box_filters__Z082u li'
+    FILTERS_ITEM_TITLE_SELECTOR = 'span.filters_title__lV5lw'
+    FILTERS_ITEM_VALUE_SELECTOR = 'SPAN.filters_description__jS9hm'
 
     # Raiting and comments (not always exist)
     OVERALL_RAITING_SCORE_SELECTOR = 'span.overall-rating-summary_score__rmS6i'
@@ -176,7 +181,7 @@ class KavakDetailPage:
             self.BREADCRUMB_SELECTOR + ' ' + self.BREADCRUMB_ITEM_SELECTOR
         )
         return [
-            item.get_text(' ', strip=True)
+            item.get_text(' ', strip=True).replace('>', '').strip()
             for item in items
         ]
 
@@ -213,6 +218,27 @@ class KavakDetailPage:
             result[title] = value
 
         return result
+
+    @cached_property
+    def filter_items(self) -> dict[str, str]:
+        items = self._css_select_multiple_tags(
+            self.FILTERS_ACCORDION_ITEMS_SELECTOR
+        )
+
+        results = {}
+        for item in items:
+            title_tag = item.select_one(self.FILTERS_ITEM_TITLE_SELECTOR)
+            value_tag = item.select_one(self.FILTERS_ITEM_VALUE_SELECTOR)
+
+            if title_tag is None or value_tag is None:
+                continue
+
+            title = title_tag.get_text(' ', strip=True)
+            value = value_tag.get_text(' ', strip=True)
+
+            results[title] = value
+        return results
+
 
     @property
     def overal_rating_score(self) -> str | None:
