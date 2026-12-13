@@ -96,8 +96,15 @@ CREATE TABLE staging.versions (
             OR engine_displacement_cc > 0
         ),
 
-    CONSTRAINT unique_model_version_year
-        UNIQUE (model_id, version_name, model_year)
+    CONSTRAINT unique_versions
+    UNIQUE NULLS NOT DISTINCT (
+        model_id,
+        version_name,
+        model_year,
+        body_style,
+        engine_displacement_cc,
+        transmission_type
+    )
 );
 
 
@@ -110,18 +117,27 @@ CREATE TABLE staging.version_details (
     engine_type VARCHAR(50),
     fuel_type VARCHAR(50),
     cylinders SMALLINT,
-    drivetrain VARCHAR(30),
     num_of_gears SMALLINT,
-    fuel_range INTEGER,
     fuel_range_km INTEGER,
     horsepower SMALLINT,
     acceleration_0to100_kph NUMERIC(4,1),
     rim_inches SMALLINT,
     rim_material VARCHAR(35),
     interior_material VARCHAR(35),
+    breaking_assistance VARCHAR(75),
     num_of_doors SMALLINT,
     num_of_passengers SMALLINT,
     num_of_airbags SMALLINT,
+    num_of_break_disks INTEGER,
+    radio VARCHAR(35),
+    has_lane_keeping_system BOOLEAN,
+    has_autonomous_driving_system BOOLEAN,
+    has_front_airbags BOOLEAN,
+    has_knee_airbags BOOLEAN,
+    has_turbo_engine BOOLEAN,
+    has_start_stop BOOLEAN,
+    has_heated_front_seats BOOLEAN,
+    has_4wd BOOLEAN,
     has_abs BOOLEAN,
     has_start_button BOOLEAN,
     has_cruise_control BOOLEAN,
