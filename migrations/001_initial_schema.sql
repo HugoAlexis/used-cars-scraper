@@ -224,30 +224,68 @@ CREATE TABLE raw.scraping_runs (
 
 );
 
+-- ============================================================
+-- 8. LISTINGS
+-- ============================================================
+CREATE TABLE staging.listings (
+    listing_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    site_id BIGINT NOT NULL,
+    external_id VARCHAR(200) NOT NULL,
+    version_id BIGINT,
+
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT fk_listings_sites
+        FOREIGN KEY (site_id)
+        REFERENCES staging.sites (site_id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_listings_versions
+        FOREIGN KEY (version_id)
+        REFERENCES staging.versions (version_id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT uq_listings_site_external
+        UNIQUE (site_id, external_id)
+);
+
 
 -- ============================================================
--- 8. LISTING SNAPSHOTS
+-- 9. LISTING SNAPSHOTS
 -- ============================================================
 
 CREATE TABLE raw.listing_snapshots (
     snapshot_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
     scraping_run_id BIGINT NOT NULL,
-    external_listing_id VARCHAR(200) NOT NULL,
-    listing_url TEXT,
-    collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    listing_id BIGINT NOT NULL,
+
+    price NUMERIC(12, 2),
+    mileage INTEGER,
+    location TEXT,
+    url TEXT,
+
     payload JSONB NOT NULL,
+
+    collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT fk_snapshots_listings
+        FOREIGN KEY (listing_id)
+        REFERENCES staging.listings (listing_id)
+        ON DELETE RESTRICT,
 
     CONSTRAINT fk_snapshots_scraping_run
         FOREIGN KEY (scraping_run_id)
         REFERENCES raw.scraping_runs (scraping_run_id)
         ON DELETE RESTRICT,
 
-    CONSTRAINT unique_listing_snapshot_per_run
-        UNIQUE (scraping_run_id, external_listing_id),
+    CONSTRAINT uq_listing_snapshot_per_run
+        UNIQUE (scraping_run_id, listing_id),
 
     CONSTRAINT payload_is_object
         CHECK (jsonb_typeof(payload) = 'object')
-
 );
 
 
