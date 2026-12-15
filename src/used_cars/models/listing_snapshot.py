@@ -10,8 +10,11 @@ class ListingSnapshot(BaseModel):
     columns = (
         "snapshot_id",
         "scraping_run_id",
-        "external_listing_id",
-        "listing_url",
+        "listing_id",
+        "price",
+        "mileage",
+        "location",
+        "url",
         "collected_at",
         "payload"
     )
@@ -25,14 +28,21 @@ class ListingSnapshot(BaseModel):
         self,
         snapshot_id: int = None,
         scraping_run_id: int = None,
-        external_listing_id: str = None,
-        listing_url: str = None,
+        listing_id: str = None,
+        price: int = None,
+        mileage: int = None,
+        location: str = None,
+        url: str = None,
+
         collected_at: datetime = None,
         payload: dict[str, Any] = None
     ) -> None:
         self.snapshot_id = snapshot_id
         self.scraping_run_id = scraping_run_id
-        self.external_listing_id = external_listing_id
-        self.listing_url = listing_url
+        self.listing_id = listing_id
+        self.price = price
+        self.mileage = mileage
+        self.location = location
+        self.url = url
         self.collected_at = collected_at
         self.payload = payload

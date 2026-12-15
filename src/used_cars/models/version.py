@@ -16,7 +16,14 @@ class Version(BaseModel):
         'updated_at'
     )
     primary_key = 'version_id'
-    unique_columns = ()
+    unique_columns = (
+        'model_id',
+        'version_name',
+        'model_year',
+        'body_style',
+        'engine_displacement_cc',
+        'transmission_type'
+    )
 
     def __init__(
         self,

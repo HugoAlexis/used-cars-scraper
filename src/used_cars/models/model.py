@@ -12,7 +12,9 @@ class Model(BaseModel):
         'updated_at'
     )
     primary_key = 'model_id'
-    unique_columns = ()
+    unique_columns = (
+        'model_name',
+    )
 
     def __init__(
         self,

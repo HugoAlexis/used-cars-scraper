@@ -16,7 +16,7 @@ class Brand(BaseModel):
     )
     primary_key = 'brand_id'
     unique_columns = (
-        'brand_name'
+        'brand_name',
     )
 
     def __init__(

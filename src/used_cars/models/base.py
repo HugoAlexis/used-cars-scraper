@@ -17,9 +17,10 @@ logger = get_logger(__name__)
 class BaseModel:
     """Clase base para modelos mapeados a tablas de PostgreSQL.
 
-    Proporciona operaciones CRUD básicas (`from_id`, `get_all`, `create` y
-    `from_value`) construyendo consultas SQL de forma segura mediante
-    `psycopg.sql` y materializando filas como instancias del modelo.
+    Proporciona operaciones CRUD básicas (`from_id`, `get_all`, `create`,
+    `from_value`, `exists` y `exists_unique`) construyendo consultas SQL
+    de forma segura mediante `psycopg.sql` y materializando filas como
+    instancias del modelo.
 
     Attributes:
         table_name: Nombre de la tabla en la base de datos (puede incluir
@@ -27,8 +28,10 @@ class BaseModel:
         columns: Secuencia con los nombres de columnas mapeadas del modelo.
         primary_key: Nombre de la columna clave primaria de la tabla.
         unique_columns: Secuencia con los nombres de columnas que tienen
-            restricción de unicidad.
+            restricciones de unicidad individuales.
+        json_columns: Secuencia con los nombres de columnas JSON/JSONB.
     """
+
     table_name: str | None = None
     columns: Sequence[str] = ()
     primary_key: str | None = None
@@ -217,15 +220,43 @@ class BaseModel:
                 cls.__name__
             )
 
-            for column in cls.unique_columns:
-                if column in kwargs:
-                    existing_record = cls.from_value(
-                        column,
-                        kwargs[column]
-                    )
+            unique_values = {
+                column: kwargs[column]
+                for column in cls.unique_columns
+                if column in kwargs
+            }
 
-                    if existing_record is not None:
-                        return existing_record
+            if unique_values:
+                conditions = sql.SQL(" AND ").join(
+                    sql.SQL("{} IS NOT DISTINCT FROM %s").format(
+                        sql.Identifier(column)
+                    )
+                    for column in unique_values
+                )
+
+                query = sql.SQL("""
+                    SELECT {columns}
+                    FROM {table}
+                    WHERE {conditions}
+                    LIMIT 1;
+                """).format(
+                    columns=sql.SQL(", ").join(
+                        map(sql.Identifier, cls.columns)
+                    ),
+                    table=sql.Identifier(*cls.table_name.split(".")),
+                    conditions=conditions
+                )
+
+                with get_connection() as conn:
+                    conn.row_factory = dict_row
+
+                    record = conn.execute(
+                        query,
+                        tuple(unique_values.values())
+                    ).fetchone()
+
+                if record is not None:
+                    return cls(**record)
 
             raise
 
@@ -296,6 +327,93 @@ class BaseModel:
             )
             raise
 
+    @classmethod
+    def exists(cls, **kwargs: Any) -> bool:
+        """Comprueba si existe algún registro que coincida con los valores dados.
+
+        Args:
+            **kwargs: Pares columna-valor utilizados como condiciones de búsqueda.
+
+        Returns:
+            bool: True si existe al menos un registro coincidente.
+
+        Raises:
+            ValueError: Si no se proporcionan condiciones o alguna columna
+                no pertenece a cls.columns.
+            psycopg.Error: Si ocurre un error durante la consulta.
+        """
+        if not kwargs:
+            raise ValueError("At least one condition must be provided.")
+
+        invalid_columns = set(kwargs) - set(cls.columns)
+
+        if invalid_columns:
+            raise ValueError(
+                f"Invalid columns for {cls.__name__}: {sorted(invalid_columns)}"
+            )
+
+        conditions = sql.SQL(" AND ").join(
+            sql.SQL("{} IS NOT DISTINCT FROM %s").format(
+                sql.Identifier(column)
+            )
+            for column in kwargs
+        )
+
+        query = sql.SQL("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM {table}
+                WHERE {conditions}
+            );
+        """).format(
+            table=sql.Identifier(*cls.table_name.split(".")),
+            conditions=conditions
+        )
+
+        try:
+            with get_connection() as conn:
+                result = conn.execute(
+                    query,
+                    tuple(kwargs.values())
+                ).fetchone()
+
+            return result[0]
+
+        except psycopg.Error:
+            logger.exception(
+                "Failed to check existence of %s.",
+                cls.__name__
+            )
+            raise
+
+    @classmethod
+    def exists_unique(cls, **kwargs: Any) -> bool:
+        """Comprueba la existencia de un registro mediante una columna única.
+
+        Al menos una de las columnas proporcionadas debe estar declarada
+        en cls.unique_columns.
+
+        Args:
+            **kwargs: Pares columna-valor utilizados como condiciones de búsqueda.
+
+        Returns:
+            bool: True si existe el registro.
+
+        Raises:
+            ValueError: Si no se proporcionan condiciones o ninguna de las
+                columnas corresponde a una columna única.
+        """
+        if not kwargs:
+            raise ValueError("At least one condition must be provided.")
+
+        if not set(kwargs).intersection(cls.unique_columns):
+            raise ValueError(
+                f"At least one unique column must be provided for "
+                f"{cls.__name__}."
+            )
+
+        return cls.exists(**kwargs)
+
     def update(self, **kwargs: Any) -> Self:
         ...
 
@@ -304,10 +422,6 @@ class BaseModel:
 
     @classmethod
     def delete_by_id(cls, record_id: Any) -> bool:
-        ...
-
-    @classmethod
-    def exists(cls, **kwargs: Any) -> bool:
         ...
 
     @classmethod

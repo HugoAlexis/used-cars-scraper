@@ -234,8 +234,18 @@ CREATE TABLE staging.listings (
     external_id VARCHAR(200) NOT NULL,
     version_id BIGINT,
 
+    -- Estado actual del anuncio
+    price INTEGER,
+    mileage INTEGER,
+    location TEXT,
+    url TEXT,
+
+    -- Fechas de control
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+
+    -- Última observación
+    last_seen_at TIMESTAMPTZ,
 
     CONSTRAINT fk_listings_sites
         FOREIGN KEY (site_id)
@@ -262,7 +272,7 @@ CREATE TABLE raw.listing_snapshots (
     scraping_run_id BIGINT NOT NULL,
     listing_id BIGINT NOT NULL,
 
-    price NUMERIC(12, 2),
+    price INTEGER,
     mileage INTEGER,
     location TEXT,
     url TEXT,
