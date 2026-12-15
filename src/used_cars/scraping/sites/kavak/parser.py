@@ -25,7 +25,7 @@ class KavakListingCard:
 
     @property
     def listing_url(self) -> str | None:
-        return self.element.get('href')
+        return self.element.get('href') + '?id=' + self.external_id
 
     @property
     def title(self) -> str | None:
