@@ -104,7 +104,6 @@ class IngestionService:
         existing_brand_id = Brand.get_id_if_exists(brand_name=brand_name)
         
         if existing_brand_id is not None:
-            print('RETURNING EXISTING BRAND', brand_name)
             return Brand.from_id(existing_brand_id)
 
         brand = Brand.create(
