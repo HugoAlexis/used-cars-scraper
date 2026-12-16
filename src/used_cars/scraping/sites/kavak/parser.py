@@ -241,7 +241,7 @@ class KavakDetailPage:
 
 
     @property
-    def overal_rating_score(self) -> str | None:
+    def overall_rating_score(self) -> str | None:
         return self._css_select_one(self.OVERALL_RAITING_SCORE_SELECTOR)
 
     def check_html_elements():
@@ -249,3 +249,23 @@ class KavakDetailPage:
         Verifica que el html mantenga la misma estructura.
         """
         ...
+
+    @cached_property
+    def payload(self):
+        data = {}
+        data.update(self.detail_items)
+        data.update(self.filter_items)
+        data.update({
+            'header_title': self.header_title,
+            'header_subtitle': self.header_subtitle,
+            'price': self.price,
+            'kavak_financing_price': self.kavak_financing_price,
+            'gallery_image_links': self.gallery_image_links,
+            'year': self.year,
+            'breadcrumb': self.breadcrumb,
+            'brand': self.brand,
+            'model': self.model,
+            'version_full': self.version_full,
+            'overall_rating_score': self.overall_rating_score
+        })
+        return data

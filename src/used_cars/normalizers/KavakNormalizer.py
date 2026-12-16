@@ -69,6 +69,7 @@ class KavakNormalizer(BaseNormalizer):
             location = self.card.location,
             image_urls = [],#self.detail.gallery_image_links,
             vehicle = self._normalize_vehicle(),
+            payload = self.detail.payload
         )
         return listing
 
