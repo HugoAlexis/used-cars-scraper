@@ -1,8 +1,37 @@
 from typing import Any
 import requests
+from requests.sessions import Session
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
 import time
 import random
 from datetime import datetime
+
+
+def configure_retries(
+        session: Session,
+        total: int = 5,
+        backoff_factor: float = 1.0
+) -> None:
+    retries = Retry(
+        total=total,
+        connect=total,
+        read=total,
+        status=total,
+        backoff_factor=backoff_factor,
+        backoff_jitter=0.5,
+        status_forcelist=(408, 429, 500, 502, 503, 504),
+        allowed_methods=frozenset({
+            'GET',
+            'HEAD',
+            'OPTIONS'
+        }),
+        respect_retry_after_header=True
+    )
+    adapter = HTTPAdapter(max_retries=retries)
+    session.mount('http://', adapter)
+    session.mount('https://', adapter)
+
 
 
 class HTTPClient:
@@ -38,6 +67,7 @@ class HTTPClient:
         self.max_wait_time = max_wait_time
 
         self.session = requests.Session()
+        configure_retries(self.session)
         self.session.headers.update(self.DEFAULT_HEADERS)
 
         if headers:

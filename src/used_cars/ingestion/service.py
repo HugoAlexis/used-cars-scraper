@@ -102,12 +102,11 @@ class IngestionService:
         brand_name=clean_string(listing_data.vehicle.version.model.brand.name)
 
         existing_brand_id = Brand.get_id_if_exists(brand_name=brand_name)
-        print(existing_brand_id)
+        
         if existing_brand_id is not None:
             print('RETURNING EXISTING BRAND', brand_name)
             return Brand.from_id(existing_brand_id)
 
-        print('CREATING NEW BRAND', brand_name)
         brand = Brand.create(
             brand_name=brand_name
         )
