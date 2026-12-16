@@ -19,7 +19,7 @@ class VersionDetail(BaseModel):
         "rim_inches",
         "rim_material",
         "interior_material",
-        "breaking_assistance",
+        "parking_assistance",
         "num_of_doors",
         "num_of_passengers",
         "num_of_airbags",
@@ -72,7 +72,7 @@ class VersionDetail(BaseModel):
         rim_inches: int = None,
         rim_material: str = None,
         interior_material: str = None,
-        breaking_assistance: str = None,
+        parking_assistance: str = None,
         num_of_doors: int = None,
         num_of_passengers: int = None,
         num_of_airbags: int = None,
@@ -116,7 +116,7 @@ class VersionDetail(BaseModel):
         self.rim_inches = rim_inches
         self.rim_material = rim_material
         self.interior_material = interior_material
-        self.breaking_assistance = breaking_assistance
+        self.parking_assistance = parking_assistance
         self.num_of_doors = num_of_doors
         self.num_of_passengers = num_of_passengers
         self.num_of_airbags = num_of_airbags

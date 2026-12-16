@@ -13,6 +13,7 @@ class Listing(BaseModel):
         "price",
         "mileage",
         "location",
+        "url",
         "created_at",
         "updated_at",
         "last_seen_at"

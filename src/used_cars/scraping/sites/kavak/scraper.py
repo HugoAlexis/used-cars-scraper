@@ -15,7 +15,7 @@ class KavakScraper:
     def iter_listing_cards(
             self, 
             start_page: int=0, 
-            max_pages: int=10
+            max_pages: int=500
         ):
         page = start_page
         seen_ids = set()
@@ -56,8 +56,8 @@ class KavakScraper:
             detail_page = self.get_listing_detail(card.listing_url)
             yield card, detail_page
 
-    def scrape(self):
-        for card in self.iter_listing_cards():
+    def scrape(self, start_page=0, max_pages=10):
+        for card in self.iter_listing_cards(start_page=start_page, max_pages=max_pages):
             if not card.listing_url:
                 continue
 

@@ -124,7 +124,7 @@ CREATE TABLE staging.version_details (
     rim_inches SMALLINT,
     rim_material VARCHAR(35),
     interior_material VARCHAR(35),
-    breaking_assistance VARCHAR(75),
+    parking_assistance VARCHAR(75),
     num_of_doors SMALLINT,
     num_of_passengers SMALLINT,
     num_of_airbags SMALLINT,
